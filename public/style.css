@@ -1,0 +1,171 @@
+/* Layout idea: a dark shop counter with one bright object on it, the printed receipt. */
+:root {
+  --bg: #0e2426;
+  --raised: #153134;
+  --line: #2b4a4d;
+  --text: #eef3ef;
+  --muted: #a9bfbd;
+  --accent: #ffb545;
+  --paper: #f7f5ee;
+  --ink: #1d2b2c;
+  --display: "Familjen Grotesk", "Trebuchet MS", sans-serif;
+  --body: "Albert Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "Spline Sans Mono", Consolas, monospace;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; margin: 0; }
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--text); font: 400 1.0625rem/1.6 var(--body); }
+ul, ol { list-style: none; padding: 0; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; border-radius: 2px; }
+
+.wrap { width: min(1120px, 100% - 2.5rem); margin-inline: auto; }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 1rem; top: 1rem; background: var(--accent); color: var(--ink); padding: .5rem 1rem; z-index: 2; }
+
+h1, h2, h3 { font-family: var(--display); line-height: 1.1; text-wrap: balance; }
+h1 { font-size: clamp(2.7rem, 6.4vw, 4.9rem); font-weight: 600; letter-spacing: -.03em; line-height: 1; }
+h2 { font-size: clamp(2rem, 4vw, 2.9rem); font-weight: 600; letter-spacing: -.02em; margin-bottom: 2rem; }
+h3 { font-size: 1.35rem; font-weight: 600; line-height: 1.25; }
+h4 { font-size: 1.0625rem; font-weight: 600; margin-bottom: .3rem; }
+
+section { padding-block: 4.5rem; scroll-margin-top: 1rem; }
+.lead { font-size: 1.2rem; color: var(--muted); max-width: 34em; }
+.tech { font: 400 .875rem/1.5 var(--mono); color: var(--accent); }
+
+.link { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 6px; font-weight: 500; }
+.link:hover { color: var(--accent); }
+.btn { display: inline-block; background: var(--accent); color: var(--ink); font: 600 1.0625rem/1 var(--body); padding: 1rem 1.5rem; border: 0; border-radius: 6px; text-decoration: none; cursor: pointer; transition: background .15s; }
+.btn:hover { background: #ffc978; }
+.btn:disabled { opacity: .6; cursor: wait; }
+
+/* Header */
+.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem 2rem; padding-block: 1.5rem; }
+.brand { font: 700 1.25rem var(--display); text-decoration: none; }
+nav { display: flex; flex-wrap: wrap; gap: .25rem 1.6rem; }
+nav a { text-decoration: none; color: var(--muted); padding-block: .4rem; }
+nav a:hover { color: var(--accent); }
+
+/* Hero */
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 400px); gap: 4rem; align-items: center; padding-block: 2.5rem 5rem; }
+.hero .lead { margin-block: 1.75rem 2.25rem; }
+.mark { color: var(--accent); }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem 2rem; }
+
+.portrait { display: block; width: 100%; height: auto; aspect-ratio: 1; border-radius: 50%; }
+
+/* Receipt */
+.slot { height: 16px; border-radius: 8px; background: #061415; border: 1px solid var(--line); }
+.paper-window { overflow: hidden; margin: -8px 14px 0; position: relative; }
+.receipt {
+  background: var(--paper); color: var(--ink); font: 400 .9rem/1.5 var(--mono);
+  padding: 2rem 1.4rem 2.4rem;
+  --tooth: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 14px 100%;
+  -webkit-mask: var(--tooth); mask: var(--tooth);
+}
+.receipt.printing { animation: print 1.6s steps(22) both; }
+@keyframes print { from { transform: translateY(-70%); } to { transform: none; } }
+.r-name { font-weight: 600; font-size: 1.3rem; text-align: center; letter-spacing: .04em; }
+.r-sub { text-align: center; margin-bottom: 1rem; }
+.receipt dl { border-top: 2px dashed var(--ink); padding-top: .8rem; }
+.receipt dl div { display: flex; justify-content: space-between; gap: 1rem; padding-block: .15rem; }
+.receipt dd { white-space: nowrap; }
+.receipt .r-total { border-block: 2px dashed var(--ink); margin-block: .8rem; padding-block: .6rem; font-weight: 600; font-size: 1.15rem; }
+.r-qr { display: flex; align-items: center; gap: 1.1rem; margin-top: 1.3rem; text-decoration: none; }
+.r-qr svg { width: 96px; height: 96px; flex: none; }
+.r-qr span { text-decoration: underline; text-underline-offset: 4px; }
+.r-qr:focus-visible { outline-color: var(--ink); }
+
+/* Work */
+.feature { background: var(--raised); border-radius: 12px; padding: clamp(1.5rem, 4vw, 2.75rem); }
+.feature-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 1.25rem 3rem; }
+.feature-head > div { max-width: 36em; }
+.feature h3 { font-size: clamp(1.9rem, 3.5vw, 2.5rem); margin-bottom: .6rem; }
+.feature-grid { display: grid; grid-template-columns: 1fr 1.5fr 1fr; gap: 1.5rem 2.5rem; margin-block: 2rem; padding-top: 1.75rem; border-top: 1px solid var(--line); }
+.feature-grid p, .rows p:not(.tech), .repos p:not(.tech), .jobs div p { color: var(--muted); }
+
+.rows { margin-top: 1.5rem; }
+.rows li { display: grid; grid-template-columns: 1.1fr 1.7fr 1fr; gap: .5rem 2.5rem; padding-block: 1.6rem; border-bottom: 1px solid var(--line); }
+.rows .tech { padding-top: .2rem; }
+.rows h3 a, .repos h3 a { text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 5px; }
+.rows a:hover, .repos a:hover { color: var(--accent); }
+
+.sub-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .75rem 2rem; margin: 4.5rem 0 1.75rem; }
+.h-small { font-size: 1.7rem; margin: 0; }
+.repos { display: grid; grid-template-columns: 1fr 1fr; gap: 2.25rem 3.5rem; }
+.repos li { display: grid; gap: .5rem; align-content: start; }
+.status { font: 500 .8rem var(--body); color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: .15rem .5rem; margin-left: .35rem; white-space: nowrap; vertical-align: 2px; }
+
+/* Experience and skills */
+.career { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 4rem; align-items: start; }
+.printer { position: sticky; top: 2rem; }
+.jobs li { display: grid; grid-template-columns: 11.5rem 1fr; gap: .35rem 2.5rem; padding-block: 1.4rem; border-top: 1px solid var(--line); }
+.when { font: 400 .9rem/1.9 var(--mono); color: var(--accent); }
+.jobs h3 { margin-bottom: .35rem; }
+.jobs div p { max-width: 40em; }
+.skills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.25rem 3rem; }
+.skills dt { color: var(--muted); margin-bottom: .35rem; }
+.skills dd { font: 500 1.25rem/1.45 var(--display); }
+
+/* Contact */
+.contact { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem 5rem; }
+.contact h2 { margin-bottom: 1rem; }
+.mail { display: inline-block; margin-block: 1.75rem 1rem; font-size: 1.15rem; overflow-wrap: anywhere; }
+.social { display: flex; gap: 1.75rem; }
+form { display: grid; gap: .45rem; }
+form label { font-weight: 500; }
+form input, form textarea { width: 100%; font: inherit; color: var(--text); background: var(--raised); border: 1px solid #5d8083; border-radius: 6px; padding: .8rem .9rem; margin-bottom: .9rem; }
+form textarea { resize: vertical; }
+form .btn { justify-self: start; }
+.hp { position: absolute; left: -9999px; }
+.form-note { min-height: 1.6em; margin-top: .4rem; }
+
+footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; padding-block: 2rem 3rem; border-top: 1px solid var(--line); color: var(--muted); }
+
+/* Back to top button: the ring around it fills up as the page is scrolled */
+.to-top { position: fixed; right: 1.5rem; bottom: 5rem; /* sits above the Netlify badge */ z-index: 10; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; color: var(--ink); opacity: 0; visibility: hidden; transform: translateY(24px) scale(.5); transition: opacity .3s, visibility .3s, transform .45s cubic-bezier(.34, 1.56, .64, 1); }
+.to-top.show { opacity: 1; visibility: visible; transform: none; }
+.to-top.show:hover { transform: translateY(-4px); }
+.to-top.show:active { transform: scale(.92); }
+.to-top::before { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: var(--accent); transition: background .15s; }
+.to-top:hover::before { background: #ffc978; }
+.progress { position: absolute; inset: 0; z-index: -1; transform: rotate(-90deg); fill: var(--bg); stroke: var(--line); stroke-width: 3; }
+.progress .bar { fill: none; stroke: var(--accent); stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--read, 0)); }
+.arrow { position: relative; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; clip-path: inset(-8px); }
+.to-top.launch .arrow path { animation: launch .6s ease-in-out; }
+@keyframes launch {
+  45% { transform: translateY(-30px); }
+  46% { transform: translateY(30px); }
+  100% { transform: none; }
+}
+
+/* Mouse cursor: a dot with a ring that follows it. script.js adds it only when a mouse is used. */
+.has-cursor, .has-cursor * { cursor: none; }
+.has-cursor input, .has-cursor textarea { cursor: text; }
+.cursor-dot, .cursor-ring { position: fixed; left: 0; top: 0; z-index: 100; border-radius: 50%; pointer-events: none; mix-blend-mode: difference; opacity: 0; transition: width .2s, height .2s, margin .2s, opacity .2s; }
+.cursor-dot { width: 10px; height: 10px; margin: -5px 0 0 -5px; background: var(--accent); }
+.cursor-ring { width: 38px; height: 38px; margin: -19px 0 0 -19px; border: 1.5px solid var(--accent); }
+.cursor-on .cursor-dot, .cursor-on .cursor-ring { opacity: 1; }
+.cursor-big .cursor-dot { width: 16px; height: 16px; margin: -8px 0 0 -8px; }
+.cursor-big .cursor-ring { width: 56px; height: 56px; margin: -28px 0 0 -28px; }
+
+@media (max-width: 900px) {
+  .hero { grid-template-columns: 1fr; gap: 3.5rem; }
+  .portrait { width: min(340px, 80%); margin-inline: auto; }
+  .career { grid-template-columns: minmax(0, 1fr); gap: 3rem; }
+  .printer { position: static; width: min(350px, 100%); margin-inline: auto; }
+  .feature-grid, .rows li, .contact { grid-template-columns: 1fr; }
+  .skills { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 620px) {
+  section { padding-block: 3.25rem; }
+  .hero { padding-block: 1.5rem 3rem; }
+  .repos, .skills, .jobs li { grid-template-columns: 1fr; }
+  nav { gap: .25rem 1.2rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .receipt.printing { animation: none; }
+}

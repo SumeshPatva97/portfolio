@@ -1,0 +1,12 @@
+{
+  "name": "sumesh-patva-portfolio",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file=.env dev-server.mjs",
+    "deploy": "npx netlify-cli deploy --prod"
+  },
+  "dependencies": {
+    "nodemailer": "^10.6.7"
+  }
+}
