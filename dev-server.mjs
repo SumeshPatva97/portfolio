@@ -13,19 +13,20 @@ const TYPES = {
   '.svg': 'image/svg+xml',
   '.pdf': 'application/pdf',
   '.webp': 'image/webp',
+  '.jpg': 'image/jpeg',
 };
 
 http.createServer(async (req, res) => {
   try {
-    const url = new URL(req.url, `http://localhost:${PORT}`);
+    const url = new URL(req.url, `http://${req.headers.host ?? `localhost:${PORT}`}`);
 
     if (url.pathname === '/api/contact') {
       const hasBody = !['GET', 'HEAD'].includes(req.method);
       const result = await contact(new Request(url, {
         method: req.method,
-        headers: { 'Content-Type': req.headers['content-type'] ?? '' },
+        headers: { 'Content-Type': req.headers['content-type'] ?? '', Origin: req.headers.origin ?? '' },
         ...(hasBody && { body: req, duplex: 'half' }),
-      }));
+      }), { ip: req.socket.remoteAddress });
       res.writeHead(result.status, Object.fromEntries(result.headers));
       return res.end(await result.text());
     }

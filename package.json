@@ -4,9 +4,11 @@
   "type": "module",
   "scripts": {
     "dev": "node --env-file=.env dev-server.mjs",
+    "test": "node --test --experimental-test-module-mocks --no-warnings \"tests/*.test.mjs\"",
     "deploy": "npx netlify-cli deploy --prod"
   },
   "dependencies": {
+    "@netlify/blobs": "^11.1.13",
     "nodemailer": "^10.6.7"
   }
 }

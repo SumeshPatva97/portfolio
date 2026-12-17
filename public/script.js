@@ -1,6 +1,28 @@
 // Sends the contact form to the email function without leaving the page.
 const form = document.getElementById('contact-form');
 const note = document.getElementById('form-note');
+const ENDPOINT = '/api/contact';
+const EMAIL_INSTEAD = 'Your message could not be sent. Please email sumeshpatva97.sp@gmail.com instead.';
+
+// The server accepts a message only with a token that is a few seconds old.
+// It is fetched when the visitor first touches the form.
+const TOKEN_WAIT = 3500;
+const TOKEN_LIFE = 100 * 60 * 1000;
+let token = null;
+
+const getToken = () => {
+  if (token && Date.now() - token.at < TOKEN_LIFE) return token.value;
+  const at = Date.now();
+  const value = fetch(ENDPOINT, { cache: 'no-store' }).then((response) => {
+    if (!response.ok) throw new Error(response.status);
+    token.ready = Date.now();
+    return response.text();
+  });
+  token = { at, value };
+  value.catch(() => { token = null; });
+  return value;
+};
+form.addEventListener('focusin', () => getToken().catch(() => {}));
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -9,15 +31,22 @@ form.addEventListener('submit', async (event) => {
   note.textContent = 'Sending…';
 
   try {
-    const response = await fetch('/api/contact', {
-      method: 'POST',
-      body: new URLSearchParams(new FormData(form)),
-    });
-    if (!response.ok) throw new Error(response.status);
-    form.reset();
-    note.textContent = 'Message sent. I will reply by email.';
+    const body = new URLSearchParams(new FormData(form));
+    body.set('token', await getToken());
+    const wait = token.ready + TOKEN_WAIT - Date.now();
+    if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+
+    const response = await fetch(ENDPOINT, { method: 'POST', body });
+    if (response.ok) {
+      form.reset();
+      note.textContent = 'Message sent. I will reply by email.';
+    } else {
+      if (response.status === 403) token = null;
+      const reason = response.status < 500 ? await response.text() : '';
+      note.textContent = reason || (response.status === 429 ? 'Too many messages were sent. Please try again later.' : EMAIL_INSTEAD);
+    }
   } catch {
-    note.textContent = 'Your message could not be sent. Please email sumeshpatva97.sp@gmail.com instead.';
+    note.textContent = EMAIL_INSTEAD;
   } finally {
     button.disabled = false;
   }
