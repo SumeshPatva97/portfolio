@@ -5,7 +5,7 @@ const ENDPOINT = '/api/contact';
 const EMAIL_INSTEAD = 'Your message could not be sent. Please email sumeshpatva97.sp@gmail.com instead.';
 
 // The server accepts a message only with a token that is a few seconds old.
-// The token and reCAPTCHA are loaded when the visitor first touches the form.
+// The token and reCAPTCHA are loaded shortly before the form scrolls into view.
 const TOKEN_WAIT = 3500;
 const TOKEN_LIFE = 100 * 60 * 1000;
 let session = null;
@@ -41,6 +41,11 @@ const openSession = () => {
   return promise;
 };
 form.addEventListener('focusin', () => openSession().catch(() => {}));
+new IntersectionObserver((entries, observer) => {
+  if (!entries.some((entry) => entry.isIntersecting)) return;
+  openSession().catch(() => {});
+  observer.disconnect();
+}, { rootMargin: '400px 0px' }).observe(form);
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault();

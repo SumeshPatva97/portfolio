@@ -59,7 +59,7 @@ Netlify applies the per-minute limit before the function runs. The other counts 
 ### Privacy and secrets
 
 - The message limits store IP addresses only as keyed hashes. Old entries are deleted when the first message of a new day arrives.
-- The reCAPTCHA script loads only when a visitor starts using the form.
+- The reCAPTCHA script loads only when a visitor scrolls near the form.
 - Passwords and secret keys are kept in environment variables, never in this repository.
 
 ### Responses
