@@ -5,43 +5,67 @@ const ENDPOINT = '/api/contact';
 const EMAIL_INSTEAD = 'Your message could not be sent. Please email sumeshpatva97.sp@gmail.com instead.';
 
 // The server accepts a message only with a token that is a few seconds old.
-// It is fetched when the visitor first touches the form.
+// The token and reCAPTCHA are loaded when the visitor first touches the form.
 const TOKEN_WAIT = 3500;
 const TOKEN_LIFE = 100 * 60 * 1000;
-let token = null;
+let session = null;
+let captcha = null;
 
-const getToken = () => {
-  if (token && Date.now() - token.at < TOKEN_LIFE) return token.value;
-  const at = Date.now();
-  const value = fetch(ENDPOINT, { cache: 'no-store' }).then((response) => {
+const loadCaptcha = (siteKey) => new Promise((resolve, reject) => {
+  window.captchaReady = () => {
+    const box = document.getElementById('captcha');
+    const id = window.grecaptcha.render(box, {
+      sitekey: siteKey,
+      theme: 'dark',
+      size: box.clientWidth < 304 ? 'compact' : 'normal',
+    });
+    resolve({ answer: () => window.grecaptcha.getResponse(id), reset: () => window.grecaptcha.reset(id) });
+  };
+  const script = document.createElement('script');
+  script.src = 'https://www.google.com/recaptcha/api.js?onload=captchaReady&render=explicit';
+  script.onerror = () => reject(new Error('reCAPTCHA did not load'));
+  document.head.append(script);
+});
+
+const openSession = () => {
+  if (session && Date.now() - session.started < TOKEN_LIFE) return session.promise;
+  const promise = fetch(ENDPOINT, { cache: 'no-store' }).then(async (response) => {
     if (!response.ok) throw new Error(response.status);
-    token.ready = Date.now();
-    return response.text();
+    const { token, siteKey } = await response.json();
+    const ready = Date.now();
+    if (siteKey) captcha ??= loadCaptcha(siteKey).catch((error) => { captcha = null; throw error; });
+    return { token, ready, captcha: await captcha };
   });
-  token = { at, value };
-  value.catch(() => { token = null; });
-  return value;
+  session = { started: Date.now(), promise };
+  promise.catch(() => { session = null; });
+  return promise;
 };
-form.addEventListener('focusin', () => getToken().catch(() => {}));
+form.addEventListener('focusin', () => openSession().catch(() => {}));
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
-  const button = form.querySelector('button');
+  const button = form.querySelector('button[type="submit"]');
   button.disabled = true;
   note.textContent = 'Sending…';
 
   try {
+    const { token, ready, captcha: check } = await openSession();
+    if (check && !check.answer()) {
+      note.textContent = 'Please tick the reCAPTCHA box, then send your message.';
+      return;
+    }
     const body = new URLSearchParams(new FormData(form));
-    body.set('token', await getToken());
-    const wait = token.ready + TOKEN_WAIT - Date.now();
+    body.set('token', token);
+    const wait = ready + TOKEN_WAIT - Date.now();
     if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
 
     const response = await fetch(ENDPOINT, { method: 'POST', body });
+    if (response.status !== 400) check?.reset(); // an answer works only once
     if (response.ok) {
       form.reset();
       note.textContent = 'Message sent. I will reply by email.';
     } else {
-      if (response.status === 403) token = null;
+      if (response.status === 403) session = null;
       const reason = response.status < 500 ? await response.text() : '';
       note.textContent = reason || (response.status === 429 ? 'Too many messages were sent. Please try again later.' : EMAIL_INSTEAD);
     }

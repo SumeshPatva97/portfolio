@@ -29,7 +29,8 @@ test('a normal message is emailed, and replies go to the sender', async () => {
 });
 
 test('GET returns a token that is not usable straight away', async () => {
-  const token = await (await contact(new Request(URL_), {})).text();
+  const { token, siteKey } = await (await contact(new Request(URL_), {})).json();
+  assert.equal(siteKey, null);
   assert.equal((await post({ ...good(), token })).status, 403);
 });
 
@@ -56,6 +57,26 @@ for (const [label, change, status, options] of refused) {
     assert.equal(sent.length, 0);
   });
 }
+
+test('with reCAPTCHA keys set, only a solved check is emailed', async (t) => {
+  process.env.RECAPTCHA_SITE_KEY = 'site';
+  process.env.RECAPTCHA_SECRET_KEY = 'secret';
+  t.after(() => { delete process.env.RECAPTCHA_SITE_KEY; delete process.env.RECAPTCHA_SECRET_KEY; });
+  const google = t.mock.method(globalThis, 'fetch', async (url, { body }) => Response.json({ success: body.get('secret') === 'secret' && body.get('response') === 'solved' }));
+
+  const shown = await (await contact(new Request(URL_), {})).text();
+  assert.equal(JSON.parse(shown).siteKey, 'site');
+  assert.ok(!shown.includes('secret'));
+  assert.equal((await post(good())).status, 403);
+  assert.equal((await post({ ...good(), 'g-recaptcha-response': 'wrong' })).status, 403);
+  assert.equal(sent.length, 0);
+  assert.equal((await post({ ...good(), 'g-recaptcha-response': 'solved' })).status, 200);
+  assert.equal(sent.length, 1);
+  google.mock.mockImplementation(async () => { throw new Error('offline'); });
+  t.mock.method(console, 'error', () => {});
+  assert.equal((await post({ ...good(), 'g-recaptcha-response': 'solved' })).status, 503);
+  assert.equal(sent.length, 1);
+});
 
 test('line breaks in the name cannot add mail headers', async () => {
   await post({ ...good(), name: 'Asha\r\nBcc: victim@example.com' });

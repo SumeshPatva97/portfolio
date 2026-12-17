@@ -1,10 +1,11 @@
 // Contact form endpoint.
-//   GET  /api/contact  returns a short-lived form token
+//   GET  /api/contact  returns a short-lived form token and the public reCAPTCHA key
 //   POST /api/contact  checks the message and emails it to GMAIL_USER
-// Needs two environment variables: GMAIL_USER and GMAIL_APP_PASSWORD.
+// Needs GMAIL_USER and GMAIL_APP_PASSWORD.
+// reCAPTCHA turns on when RECAPTCHA_SITE_KEY and RECAPTCHA_SECRET_KEY are also set.
 import nodemailer from 'nodemailer';
 import {
-  checkToken, createToken, domainExists, looksLikeSpam, manyLines, oneLine, sameOrigin, underLimit, validEmail,
+  captchaKeys, captchaPassed, checkToken, createToken, domainExists, looksLikeSpam, manyLines, oneLine, sameOrigin, underLimit, validEmail,
 } from '../lib/guard.mjs';
 
 const MAX_BODY = 30_000;
@@ -32,7 +33,13 @@ export default async (request, context) => {
     return reply(500, 'Email is not configured.');
   }
 
-  if (request.method === 'GET') return reply(200, createToken());
+  const captcha = captchaKeys();
+  if (request.method === 'GET') {
+    return Response.json(
+      { token: createToken(), siteKey: captcha?.siteKey ?? null },
+      { headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } },
+    );
+  }
   if (request.method !== 'POST') return reply(405, 'Method not allowed.');
   if (!sameOrigin(request)) return refuse(403, 'other origin', 'Please use the form on the website.');
   if (!request.headers.get('content-type')?.startsWith('application/x-www-form-urlencoded')) {
@@ -62,6 +69,16 @@ export default async (request, context) => {
   if (message.length > 5000) return refuse(400, 'long message', 'Please keep your message under 5000 characters.');
   if (looksLikeSpam({ name, message })) return refuse(400, 'spam', 'Please use no more than two links and no HTML.');
   if (!(await domainExists(email))) return refuse(400, 'email domain', 'Please check your email address. Its domain does not exist.');
+  if (captcha) {
+    try {
+      if (!(await captchaPassed(field('g-recaptcha-response'), captcha.secret))) {
+        return refuse(403, 'captcha', 'Please tick the reCAPTCHA box and send again.');
+      }
+    } catch (error) {
+      console.error('reCAPTCHA check failed:', error.message);
+      return reply(503, 'Your message could not be checked.');
+    }
+  }
   if (!(await underLimit(context?.ip ?? 'unknown'))) {
     return refuse(429, 'limit', 'Too many messages were sent. Please try again later.');
   }

@@ -66,6 +66,25 @@ export async function domainExists(email) {
   return Promise.race([lookup, timeout]);
 }
 
+// ---- Google reCAPTCHA v2. It is on only when both keys are set.
+export const captchaKeys = () => {
+  const { RECAPTCHA_SITE_KEY: siteKey, RECAPTCHA_SECRET_KEY: secret } = process.env;
+  return siteKey && secret ? { siteKey, secret } : null;
+};
+
+export async function captchaPassed(answer, secret) {
+  if (!answer || answer.length > 8_000) return false;
+  const response = await fetch('https://www.google.com/recaptcha/api/siteverify', {
+    method: 'POST',
+    body: new URLSearchParams({ secret, response: answer }),
+    signal: AbortSignal.timeout(5_000),
+  });
+  if (!response.ok) throw new Error(`reCAPTCHA answered ${response.status}`);
+  const result = await response.json();
+  if (!result.success) console.warn('reCAPTCHA refused:', result['error-codes']);
+  return result.success === true;
+}
+
 // ---- Hourly and daily limits. IP addresses are stored only as a keyed hash, for one day.
 const memory = new Map();
 const memoryStore = {
